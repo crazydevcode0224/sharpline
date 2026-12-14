@@ -76,3 +76,9 @@ recon/
 # Vercel CLI link + local env pulled by `vercel link`
 .vercel
 .env.local
+
+# Generated output and early build notes, kept locally only
+shots_v2/
+referece/
+/dash.json
+/event_detail.json
