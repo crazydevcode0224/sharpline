@@ -63,18 +63,27 @@ const OPPORTUNITIES_FIXTURE = {
   total_scanned: 120,
 }
 
+// Same shape as the backend's EventDetailResponse (backend/app/schemas.py).
 const EVENT_DETAIL_FIXTURE = {
-  id: EVENT_ID,
-  sport: 'AFL',
-  commence_time: new Date(Date.now() + 3 * 3600 * 1000).toISOString(),
-  status: 'upcoming',
-  home: { name: 'Melbourne Demons', abbr: 'MEL', primary_color: '#003087', secondary_color: '#CC2031' },
-  away: { name: 'North Melbourne', abbr: 'NTH', primary_color: '#003087', secondary_color: '#FFFFFF' },
-  projected_margin: -14.0,
-  projected_total: 168.5,
-  home_win_prob: 0.68,
-  away_win_prob: 0.32,
-  rationale: 'Melbourne Demons are projected to win by 14 points. Best value: TABtouch spreads at 4.5% edge.',
+  event: {
+    id: EVENT_ID,
+    sport: 'AFL',
+    commence_time: new Date(Date.now() + 3 * 3600 * 1000).toISOString(),
+    status: 'upcoming',
+    home: { name: 'Melbourne Demons', abbr: 'MEL', logo_url: null, primary_color: '#003087', secondary_color: '#CC2031' },
+    away: { name: 'North Melbourne', abbr: 'NTH', logo_url: null, primary_color: '#003087', secondary_color: '#FFFFFF' },
+  },
+  model: {
+    home_win_prob: 0.68,
+    away_win_prob: 0.32,
+    confidence: 0.64,
+    projected_margin: -14.0,
+    projected_total: 168.5,
+    fair_home_price: 1.47,
+    fair_away_price: 3.33,
+    rationale: 'Melbourne Demons are projected to win by 14 points. Best value: TABtouch spreads at 4.5% edge.',
+    factors: {},
+  },
   weather: {
     temp_c: 12.5,
     wind_kmh: 22.0,
@@ -84,8 +93,8 @@ const EVENT_DETAIL_FIXTURE = {
     is_indoor: false,
   },
   lineups: [
-    { player_name: 'Christian Petracca', status: 'out', reason: 'Hamstring', team_side: 'home', importance: 0.9, confirmed: true },
-    { player_name: 'Clayton Oliver', status: 'in', reason: null, team_side: 'home', importance: 0.8, confirmed: true },
+    { team: 'MEL', player: 'Christian Petracca', status: 'out', reason: 'Hamstring', confirmed: true, position: null },
+    { team: 'MEL', player: 'Clayton Oliver', status: 'in', reason: null, confirmed: true, position: null },
   ],
   markets: {
     h2h: [
@@ -140,6 +149,11 @@ const ADMIN_SYSTEM_FIXTURE = {
 // ---------------------------------------------------------------------------
 
 async function mockAllRoutes(page: Page) {
+  // Anything not mocked below gets a 404 here. Without this, the Vite dev
+  // proxy forwards the request to the production API.
+  await page.route(/^https?:\/\/[^/]+\/(api|admin)\//, (route: Route) =>
+    route.fulfill({ status: 404, json: { detail: 'not mocked' } }))
+
   await page.route('/api/v1/dashboard*', (route: Route) =>
     route.fulfill({ json: DASHBOARD_FIXTURE }))
 
