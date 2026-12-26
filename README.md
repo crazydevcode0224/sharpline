@@ -163,6 +163,22 @@ If you used a different Fly.io app name, update both `VITE_WS_URL` and the `dest
 
 ---
 
+## Testing
+
+Three suites run on every push (see [docs/TESTING.md](docs/TESTING.md)):
+
+| Suite | Command |
+|---|---|
+| Backend (pytest, ~95% coverage) | `cd backend && pytest tests/ --cov=app` |
+| Frontend unit (vitest) | `cd frontend && npx vitest run` |
+| Frontend e2e (Playwright) | `cd frontend && npx playwright test` |
+
+The backend suite runs against an in-memory SQLite copy of the real schema;
+upstream feeds, Redis and Celery are stubbed. CI also runs `tsc --noEmit` and
+fails the build if backend coverage drops below the configured floor.
+
+---
+
 ## 4. Quota reality
 
 The Odds API **paid starter plan** provides approximately 20,000 requests.
