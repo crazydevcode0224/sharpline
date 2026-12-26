@@ -24,6 +24,16 @@ router = APIRouter(prefix="/api/v1", tags=["dashboard"])
 log = logging.getLogger(__name__)
 
 
+def _as_utc(dt: datetime) -> datetime:
+    """Treat a naive datetime as UTC.
+
+    Postgres returns timezone-aware values for DateTime(timezone=True) columns,
+    SQLite returns naive ones. Normalising here keeps the window comparisons
+    below correct on both backends (and in the SQLite-backed test-suite).
+    """
+    return dt if dt.tzinfo is not None else dt.replace(tzinfo=timezone.utc)
+
+
 def _dedup_events(db: Session, events: list[Event]) -> list[Event]:
     """Drop duplicate events for the same matchup within 48h.
 
@@ -265,7 +275,7 @@ def get_dashboard(
             sport=event.sport.title if event.sport else "",
             # Pre-game only: once a game starts, books suspend or lag and the
             # edge against consensus is an artefact (finished games showed +18%).
-            best_edge_pct=best_edge_map.get(event.id) if event.commence_time > now else None,
+            best_edge_pct=best_edge_map.get(event.id) if _as_utc(event.commence_time) > now else None,
             projected_margin=summary.projected_margin if summary else None,
             projected_total=summary.projected_total if summary else None,
             book_home_spread=book_home_spread_map.get(event.id),

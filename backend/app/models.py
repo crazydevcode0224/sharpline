@@ -1,6 +1,7 @@
 from datetime import date, datetime
 
 from sqlalchemy import (
+    JSON,
     BigInteger,
     Boolean,
     Date,
@@ -19,6 +20,13 @@ from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
 class Base(DeclarativeBase):
     pass
+
+
+# Postgres gets a BIGSERIAL; SQLite only auto-increments an INTEGER PRIMARY
+# KEY, so map BigInteger PKs down to Integer on SQLite. This is what lets the
+# test-suite build the real schema in-memory (and keeps local SQLite runs of
+# the app working).
+_BIG_PK = BigInteger().with_variant(Integer, "sqlite")
 
 
 class Sport(Base):
@@ -103,7 +111,7 @@ class Odds(Base):
         Index("ix_odds_event_market", "event_id", "market"),
     )
 
-    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    id: Mapped[int] = mapped_column(_BIG_PK, primary_key=True)
     event_id: Mapped[str] = mapped_column(ForeignKey("events.id", ondelete="CASCADE"))
     bookmaker_id: Mapped[int] = mapped_column(ForeignKey("bookmakers.id"))
     market: Mapped[str] = mapped_column(Text, nullable=False)
@@ -123,7 +131,7 @@ class OddsHistory(Base):
         Index("ix_odds_history_event_market_recorded", "event_id", "market", "recorded_at"),
     )
 
-    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    id: Mapped[int] = mapped_column(_BIG_PK, primary_key=True)
     event_id: Mapped[str] = mapped_column(Text, nullable=False)
     bookmaker_id: Mapped[int] = mapped_column(Integer, nullable=False)
     market: Mapped[str] = mapped_column(Text, nullable=False)
@@ -154,7 +162,7 @@ class Lineup(Base):
     __tablename__ = "lineups"
     __table_args__ = (Index("ix_lineups_event_id", "event_id"),)
 
-    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    id: Mapped[int] = mapped_column(_BIG_PK, primary_key=True)
     event_id: Mapped[str] = mapped_column(ForeignKey("events.id", ondelete="CASCADE"))
     team_id: Mapped[int] = mapped_column(ForeignKey("teams.id"))
     player_name: Mapped[str] = mapped_column(Text, nullable=False)
@@ -175,7 +183,7 @@ class ModelOutput(Base):
         UniqueConstraint("event_id", "market", "outcome", "bookmaker_id"),
     )
 
-    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    id: Mapped[int] = mapped_column(_BIG_PK, primary_key=True)
     event_id: Mapped[str] = mapped_column(ForeignKey("events.id", ondelete="CASCADE"))
     market: Mapped[str] = mapped_column(Text, nullable=False)
     outcome: Mapped[str] = mapped_column(Text, nullable=False)
@@ -206,7 +214,9 @@ class ModelSummary(Base):
     fair_home_price: Mapped[float | None] = mapped_column(Double)
     fair_away_price: Mapped[float | None] = mapped_column(Double)
     rationale: Mapped[str | None] = mapped_column(Text)
-    factors_json: Mapped[dict | None] = mapped_column(JSONB)
+    # JSONB on Postgres; plain JSON on SQLite so the test-suite can build
+    # the schema in-memory without a Postgres server.
+    factors_json: Mapped[dict | None] = mapped_column(JSONB().with_variant(JSON(), "sqlite"))
     computed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
     event: Mapped["Event"] = relationship(back_populates="model_summary")
@@ -237,7 +247,7 @@ class ModelPerformance(Base):
     __tablename__ = "model_performance"
     __table_args__ = (UniqueConstraint("recorded_on"),)
 
-    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    id: Mapped[int] = mapped_column(_BIG_PK, primary_key=True)
     recorded_on: Mapped[date] = mapped_column(Date, nullable=False)
     roi_30d: Mapped[float | None] = mapped_column(Double)
     win_rate: Mapped[float | None] = mapped_column(Double)
@@ -248,7 +258,7 @@ class ModelPerformance(Base):
 class Alert(Base):
     __tablename__ = "alerts"
 
-    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    id: Mapped[int] = mapped_column(_BIG_PK, primary_key=True)
     event_id: Mapped[str] = mapped_column(ForeignKey("events.id", ondelete="CASCADE"))
     kind: Mapped[str] = mapped_column(Text, nullable=False)
     message: Mapped[str] = mapped_column(Text, nullable=False)

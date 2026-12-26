@@ -39,14 +39,16 @@ jobs:
           ADMIN_PASSWORD: "changeme"
           ODDS_POLL_MODE: "rich"
           REDIS_URL: "redis://localhost:6379"
-        # The coverage floor sits at today's level so a drop fails the build.
-        # Raise it as tests are added.
+        # Coverage floor: the suite sits around 95% (API routes, model engine,
+        # recompute, tasks, adapters and admin API are all exercised against an
+        # in-memory SQLite copy of the real schema). The floor guards against a
+        # regression dropping below 85%.
         run: |
           pytest tests/ -v --tb=short --no-header \
             -p no:warnings \
             --cov=app \
             --cov-report=term-missing \
-            --cov-fail-under=35
+            --cov-fail-under=85
 
   # ── 2. Frontend — vitest (unit) ──────────────────────────────────────────────
   vitest:
